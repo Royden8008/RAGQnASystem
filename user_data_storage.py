@@ -1,49 +1,45 @@
+from __future__ import annotations
 
 import json
-import os
+from pathlib import Path
+
 
 class Credentials:
-    def __init__(self, username, password, is_admin=False):
+    def __init__(self, username: str, password: str, is_admin: bool = False):
         self.username = username
         self.password = password
         self.is_admin = is_admin
 
-    def to_dict(self):
+    def to_dict(self) -> dict:
         return {
-            'username': self.username,
-            'password': self.password,
-            'is_admin': self.is_admin
+            "username": self.username,
+            "password": self.password,
+            "is_admin": self.is_admin,
         }
 
-def create_folder_if_not_exist(folder):
-    if not os.path.exists(folder):
-        os.makedirs(folder)
 
-def read_credentials(file_path):
+def read_credentials(file_path: Path) -> dict[str, Credentials]:
     try:
-        with open(file_path, "r") as file:
+        with file_path.open("r", encoding="utf-8") as file:
             data = json.load(file)
-            return {k: Credentials(**v) for k, v in data.items()}
+            return {key: Credentials(**value) for key, value in data.items()}
     except (FileNotFoundError, json.JSONDecodeError):
         return {}
 
-def write_credentials(file_path, credentials_dict):
-    data = {k: v.to_dict() for k, v in credentials_dict.items()}
-    with open(file_path, "w") as file:
-        json.dump(data, file, indent=4)
 
-# 文件存储位置
-storage_folder = "tmp_data"
-storage_file = os.path.join(storage_folder, "user_credentials.json")
+def write_credentials(file_path: Path, credentials_dict: dict[str, Credentials]) -> None:
+    file_path.parent.mkdir(parents=True, exist_ok=True)
+    data = {key: value.to_dict() for key, value in credentials_dict.items()}
+    with file_path.open("w", encoding="utf-8") as file:
+        json.dump(data, file, ensure_ascii=False, indent=4)
 
-# 确保文件夹存在
-create_folder_if_not_exist(storage_folder)
 
-# 读取现有的用户数据
+storage_folder = Path("tmp_data")
+storage_file = storage_folder / "user_credentials.json"
+storage_folder.mkdir(parents=True, exist_ok=True)
+
 credentials = read_credentials(storage_file)
 
-# 如果初始文件为空，则初始化管理员账户
 if not credentials:
-    admin = Credentials("admin", "admin123", True)
-    credentials['admin'] = admin
+    credentials["admin"] = Credentials("admin", "admin123", True)
     write_credentials(storage_file, credentials)

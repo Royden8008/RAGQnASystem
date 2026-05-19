@@ -1,0 +1,6 @@
+question,expected_entity,expected_intent,expected_answer_keywords
+学LangGraph前要先学什么,LangGraph,查询前置知识,LangChain|状态|Python
+RAG实习生需要哪些技能,RAG实习生,查询岗位技能,Python|RAG|LangChain|向量数据库
+我缺哪些技能,我+RAG实习生,查询技能差距,LangChain|LangGraph|Milvus|RAG评估
+这个项目怎么体现混合RAG,实习岗位匹配知识图谱RAG,查询项目建议,Neo4j|Milvus|图谱检索|向量检索
+RAG项目应该怎么评估,评估模块,查询评估方法,Entity Accuracy|Intent Accuracy|Recall@K|关键词命中率

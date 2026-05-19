@@ -1,0 +1,123 @@
+{
+  "case_count": 5,
+  "entity_accuracy": 1.0,
+  "intent_accuracy": 1.0,
+  "graph_recall_at_k": 0.65,
+  "vector_recall_at_k": 1.0,
+  "answer_keyword_hit_rate": 1.0,
+  "avg_latency_ms": 4553.4800000000005,
+  "elapsed_ms": 22768.18,
+  "details": [
+    {
+      "question": "学LangGraph前要先学什么",
+      "expected_entity": "LangGraph",
+      "actual_entities": {
+        "positions": [],
+        "skills": [
+          "LangGraph"
+        ],
+        "projects": [],
+        "candidate": null
+      },
+      "entity_ok": true,
+      "expected_intent": "查询前置知识",
+      "actual_intent": "查询前置知识",
+      "intent_ok": true,
+      "graph_recall_at_k": 1.0,
+      "vector_recall_at_k": 1.0,
+      "answer_keyword_hit_rate": 1.0,
+      "latency_ms": 21694.18,
+      "warnings": []
+    },
+    {
+      "question": "RAG实习生需要哪些技能",
+      "expected_entity": "RAG实习生",
+      "actual_entities": {
+        "positions": [
+          "RAG实习生"
+        ],
+        "skills": [
+          "RAG"
+        ],
+        "projects": [],
+        "candidate": null
+      },
+      "entity_ok": true,
+      "expected_intent": "查询岗位技能",
+      "actual_intent": "查询岗位技能",
+      "intent_ok": true,
+      "graph_recall_at_k": 0.75,
+      "vector_recall_at_k": 1.0,
+      "answer_keyword_hit_rate": 1.0,
+      "latency_ms": 252.15,
+      "warnings": []
+    },
+    {
+      "question": "我缺哪些技能",
+      "expected_entity": "我+RAG实习生",
+      "actual_entities": {
+        "positions": [
+          "RAG实习生"
+        ],
+        "skills": [],
+        "projects": [],
+        "candidate": "我"
+      },
+      "entity_ok": true,
+      "expected_intent": "查询技能差距",
+      "actual_intent": "查询技能差距",
+      "intent_ok": true,
+      "graph_recall_at_k": 1.0,
+      "vector_recall_at_k": 1.0,
+      "answer_keyword_hit_rate": 1.0,
+      "latency_ms": 288.52,
+      "warnings": []
+    },
+    {
+      "question": "这个项目怎么体现混合RAG",
+      "expected_entity": "实习岗位匹配知识图谱RAG",
+      "actual_entities": {
+        "positions": [],
+        "skills": [
+          "RAG"
+        ],
+        "projects": [
+          "实习岗位匹配知识图谱RAG"
+        ],
+        "candidate": null
+      },
+      "entity_ok": true,
+      "expected_intent": "查询项目建议",
+      "actual_intent": "查询项目建议",
+      "intent_ok": true,
+      "graph_recall_at_k": 0.5,
+      "vector_recall_at_k": 1.0,
+      "answer_keyword_hit_rate": 1.0,
+      "latency_ms": 298.53,
+      "warnings": []
+    },
+    {
+      "question": "RAG项目应该怎么评估",
+      "expected_entity": "评估模块",
+      "actual_entities": {
+        "positions": [],
+        "skills": [
+          "RAG"
+        ],
+        "projects": [
+          "评估模块"
+        ],
+        "candidate": null
+      },
+      "entity_ok": true,
+      "expected_intent": "查询评估方法",
+      "actual_intent": "查询评估方法",
+      "intent_ok": true,
+      "graph_recall_at_k": 0.0,
+      "vector_recall_at_k": 1.0,
+      "answer_keyword_hit_rate": 1.0,
+      "latency_ms": 234.02,
+      "warnings": []
+    }
+  ]
+}

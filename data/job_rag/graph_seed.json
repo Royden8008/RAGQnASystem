@@ -1,0 +1,77 @@
+{
+  "positions": [
+    {
+      "name": "RAG实习生",
+      "aliases": ["RAG实习", "RAG工程实习生", "RAG开发实习生"],
+      "level": "intern",
+      "description": "面向检索增强生成系统的实习岗位，关注知识库构建、向量检索、提示词和效果评估。"
+    },
+    {
+      "name": "Agent实习生",
+      "aliases": ["智能体实习生", "AI Agent实习生"],
+      "level": "intern",
+      "description": "面向工具调用、多步规划和工作流编排的实习岗位。"
+    },
+    {
+      "name": "LLM应用开发实习生",
+      "aliases": ["大模型应用实习生", "LLM开发实习生"],
+      "level": "intern",
+      "description": "负责把大模型能力接入业务应用，常见任务包括接口封装、RAG、评估和前后端集成。"
+    }
+  ],
+  "skills": [
+    {"name": "Python", "category": "programming", "description": "RAG 和 Agent 工程的主要开发语言。"},
+    {"name": "RAG", "category": "llm", "description": "检索增强生成，包含文档切分、召回、重排、上下文构造和生成。"},
+    {"name": "LangChain", "category": "framework", "description": "常用的大模型应用开发框架。"},
+    {"name": "LangGraph", "category": "framework", "description": "用于构建有状态、多节点的大模型工作流。"},
+    {"name": "Neo4j", "category": "graph", "description": "图数据库，用于知识图谱存储和关系检索。"},
+    {"name": "Milvus", "category": "vector_db", "description": "向量数据库，用于语义向量检索。"},
+    {"name": "向量数据库", "category": "vector_db", "description": "用于存储和检索 embedding。"},
+    {"name": "Prompt Engineering", "category": "llm", "description": "提示词设计和输出约束能力。"},
+    {"name": "Agent", "category": "llm", "description": "具备工具调用、规划和记忆能力的大模型应用形态。"},
+    {"name": "Docker", "category": "ops", "description": "本地部署 Neo4j、Milvus 等中间件的常用工具。"},
+    {"name": "FastAPI", "category": "backend", "description": "常用于封装 RAG 服务接口。"},
+    {"name": "Streamlit", "category": "frontend", "description": "适合快速搭建 RAG Demo 和评估页面。"},
+    {"name": "RAG评估", "category": "evaluation", "description": "评估召回、答案关键词、延迟和证据质量。"}
+  ],
+  "projects": [
+    {
+      "name": "实习岗位匹配知识图谱RAG",
+      "description": "把岗位、技能、项目和学习路径建成知识图谱，并结合 Milvus 向量检索生成带证据的岗位建议。"
+    }
+  ],
+  "candidate": {
+    "name": "我",
+    "target_position": "RAG实习生",
+    "skills": ["Python", "Neo4j", "Streamlit", "Docker"],
+    "gaps": ["LangChain", "LangGraph", "Milvus", "RAG评估"]
+  },
+  "relations": [
+    {"head": "RAG实习生", "head_label": "Position", "rel": "REQUIRES_SKILL", "tail": "Python", "tail_label": "Skill", "evidence": "RAG 实习通常要求能用 Python 完成数据处理、检索链路和接口开发。"},
+    {"head": "RAG实习生", "head_label": "Position", "rel": "REQUIRES_SKILL", "tail": "RAG", "tail_label": "Skill", "evidence": "岗位核心任务是构建检索增强生成系统。"},
+    {"head": "RAG实习生", "head_label": "Position", "rel": "REQUIRES_SKILL", "tail": "LangChain", "tail_label": "Skill", "evidence": "很多 RAG 岗位要求熟悉 LangChain 或同类编排框架。"},
+    {"head": "RAG实习生", "head_label": "Position", "rel": "REQUIRES_SKILL", "tail": "向量数据库", "tail_label": "Skill", "evidence": "岗位常要求了解向量数据库、相似度检索和 TopK 召回。"},
+    {"head": "RAG实习生", "head_label": "Position", "rel": "NICE_TO_HAVE", "tail": "Neo4j", "tail_label": "Skill", "evidence": "图谱 RAG 和结构化关系检索会用到 Neo4j。"},
+    {"head": "RAG实习生", "head_label": "Position", "rel": "NICE_TO_HAVE", "tail": "Milvus", "tail_label": "Skill", "evidence": "Milvus 是常见向量数据库，适合做工程化向量召回。"},
+    {"head": "RAG实习生", "head_label": "Position", "rel": "NICE_TO_HAVE", "tail": "RAG评估", "tail_label": "Skill", "evidence": "有评估指标的项目比只有 Demo 的项目更像工程实践。"},
+    {"head": "Agent实习生", "head_label": "Position", "rel": "REQUIRES_SKILL", "tail": "Agent", "tail_label": "Skill", "evidence": "Agent 岗位关注规划、工具调用和多轮任务执行。"},
+    {"head": "Agent实习生", "head_label": "Position", "rel": "NICE_TO_HAVE", "tail": "LangGraph", "tail_label": "Skill", "evidence": "LangGraph 适合表达有状态 Agent 工作流。"},
+    {"head": "LLM应用开发实习生", "head_label": "Position", "rel": "REQUIRES_SKILL", "tail": "FastAPI", "tail_label": "Skill", "evidence": "LLM 应用开发通常需要把模型能力封装成服务。"},
+    {"head": "LLM应用开发实习生", "head_label": "Position", "rel": "REQUIRES_SKILL", "tail": "Prompt Engineering", "tail_label": "Skill", "evidence": "LLM 应用需要通过提示词约束输出格式和质量。"},
+    {"head": "LangGraph", "head_label": "Skill", "rel": "PREREQUISITE", "tail": "LangChain", "tail_label": "Skill", "evidence": "学习 LangGraph 前先理解 LangChain 的 Runnable、Prompt、Retriever 和 Chain 抽象会更顺。"},
+    {"head": "LangGraph", "head_label": "Skill", "rel": "PREREQUISITE", "tail": "Python", "tail_label": "Skill", "evidence": "LangGraph 的节点、状态和条件路由都需要 Python 编程基础。"},
+    {"head": "Milvus", "head_label": "Skill", "rel": "PREREQUISITE", "tail": "向量数据库", "tail_label": "Skill", "evidence": "使用 Milvus 前需要理解 embedding、集合、索引和相似度检索。"},
+    {"head": "实习岗位匹配知识图谱RAG", "head_label": "Project", "rel": "USES_SKILL", "tail": "Neo4j", "tail_label": "Skill", "evidence": "项目使用 Neo4j 存储岗位、技能、项目和候选人的结构化关系。"},
+    {"head": "实习岗位匹配知识图谱RAG", "head_label": "Project", "rel": "USES_SKILL", "tail": "Milvus", "tail_label": "Skill", "evidence": "项目使用 Milvus 保存岗位 JD、学习资料和项目描述的向量索引。"},
+    {"head": "实习岗位匹配知识图谱RAG", "head_label": "Project", "rel": "USES_SKILL", "tail": "LangGraph", "tail_label": "Skill", "evidence": "项目使用 LangGraph 表达实体识别、意图识别、检索、合并和生成流程。"},
+    {"head": "我", "head_label": "Candidate", "rel": "TARGET_POSITION", "tail": "RAG实习生", "tail_label": "Position", "evidence": "当前目标岗位设置为 RAG 实习生。"},
+    {"head": "我", "head_label": "Candidate", "rel": "HAS_SKILL", "tail": "Python", "tail_label": "Skill", "evidence": "候选人已经具备 Python 基础。"},
+    {"head": "我", "head_label": "Candidate", "rel": "HAS_SKILL", "tail": "Neo4j", "tail_label": "Skill", "evidence": "候选人已经完成 Neo4j 岗位知识图谱项目构建。"},
+    {"head": "我", "head_label": "Candidate", "rel": "HAS_SKILL", "tail": "Streamlit", "tail_label": "Skill", "evidence": "候选人已经运行过 Streamlit 问答页面。"},
+    {"head": "我", "head_label": "Candidate", "rel": "HAS_SKILL", "tail": "Docker", "tail_label": "Skill", "evidence": "候选人已经使用 Docker 部署 Neo4j 和 Milvus。"},
+    {"head": "我", "head_label": "Candidate", "rel": "MISSING_SKILL", "tail": "LangChain", "tail_label": "Skill", "evidence": "后续需要补齐 LangChain 的 Retriever、Chain 和工具调用实践。"},
+    {"head": "我", "head_label": "Candidate", "rel": "MISSING_SKILL", "tail": "LangGraph", "tail_label": "Skill", "evidence": "后续需要把流程改造成 LangGraph 状态图。"},
+    {"head": "我", "head_label": "Candidate", "rel": "MISSING_SKILL", "tail": "Milvus", "tail_label": "Skill", "evidence": "虽然 Docker 里已有 Milvus，但项目代码还需要接入 pymilvus 和向量索引。"},
+    {"head": "我", "head_label": "Candidate", "rel": "MISSING_SKILL", "tail": "RAG评估", "tail_label": "Skill", "evidence": "项目需要补充测试集、召回率、关键词命中率和平均延迟。"}
+  ]
+}

@@ -1,0 +1,32 @@
+neo4j:
+  uri: http://localhost:7474
+  user: neo4j
+  password: your_neo4j_password
+  database: neo4j
+
+ollama:
+  enabled: true
+  host: http://127.0.0.1:11434
+  model: deepseek-r1:7b
+  temperature: 0.2
+
+milvus:
+  host: 127.0.0.1
+  port: "19530"
+  collection: job_rag_docs
+  embedding_dim: 512
+
+embedding:
+  provider: sentence_transformers
+  model: BAAI/bge-small-zh-v1.5
+  device: cpu
+  local_files_only: true
+
+retrieval:
+  use_graph: true
+  use_vector: true
+  top_k: 5
+
+app:
+  enable_evidence: true
+  debug: false

@@ -1,284 +1,882 @@
-# 基于RAG与大模型技术的医疗问答系统
+# 实习岗位匹配知识图谱 RAG
 
-本项目使用的数据集来源于[Open-KG](http://data.openkg.cn/dataset/disease-information)，参考了[RAGOnMedicalKG](https://github.com/liuhuanyong/RAGOnMedicalKG)、[QASystemOnMedicalKG](https://github.com/liuhuanyong/QASystemOnMedicalKG)
+这是一个面向 RAG、Agent、LLM 应用实习求职场景的混合 RAG 系统。
 
-## 介绍
+系统把岗位、技能、项目、候选人画像建成 Neo4j 知识图谱，同时使用 Milvus 保存岗位 JD、学习路径、项目建议和评估资料的向量索引。用户提问后，系统会通过 LangGraph 编排实体识别、意图识别、图谱检索、向量检索、证据合并和答案生成，最后输出带证据引用的回答。
 
-本项目整体流程：
+## 功能
 
-<img src="img/all.png" style="zoom:100%;" />
+- Neo4j 图谱检索：查询岗位、技能、项目、候选人技能差距等结构化关系。
+- Milvus 向量检索：召回岗位 JD、学习路径、项目建议、评估资料等文本证据。
+- LangGraph 流程编排：实体识别、意图识别、检索路由、证据合并、答案生成。
+- Streamlit 页面：提供可交互问答界面。
+- 证据引用：回答下方展示图谱关系和文档片段来源。
+- 评估模块：统计 Entity Accuracy、Intent Accuracy、Graph Recall@K、Vector Recall@K、关键词命中率和平均延迟。
 
+## 技术栈与选型说明
 
-本项目设计了一个基于 RAG 与大模型技术的医疗问答系统，利用 DiseaseKG 数据集与 Neo4j 构建知识图谱，结合 BERT 的命名实体识别和 34b 大模型的意图识别，通过精确的知识检索和问答生成，提升系统在医疗咨询中的性能，解决大模型在医疗领域应用的可靠性问题。
+### 1. RAG
 
-RAG技术：
+RAG 是 Retrieval-Augmented Generation，也就是“检索增强生成”。
 
-<img src="img/RAG.png" style="zoom:100%;" />
+为什么用：
 
+- 单靠大模型回答容易编造。
+- 岗位匹配问题需要结合岗位 JD、技能要求、项目经历和学习路径。
+- 先检索证据，再让大模型基于证据回答，可以提升可控性和可信度。
 
+项目中怎么用：
 
-本项目采用知识图谱实现RAG，如果您想用向量数据库实现RAG技术，请移步[Langchain-Chatchat](https://github.com/chatchat-space/Langchain-Chatchat)：
+- 用户提问后，系统先从 Neo4j 和 Milvus 检索证据。
+- 检索结果会被合并成上下文。
+- 最后由 Ollama 本地大模型基于证据生成回答。
+- 页面会展示“证据引用”，让用户知道回答来自哪里。
 
-<img src="img/langchain+chatglm.png" style="zoom:50%;" />
+对应文件：
 
-本项目主要贡献：
-
-(1) 传统的 RAG 技术通常是利用向量数据库实现的。区别于传统的 RAG 实现方 式，本项目采用了知识图谱，为大模型提供了更加精确的外部信息。
-
-(2) 本项目构建了一个医疗领域的知识图谱，并采用大语言模型优化了知识图谱数 据集文件的实体信息，使得构建出的知识图谱更加准确与科学。
-
-(3) 本项目通过规则匹配的方式构建了一个实体识别数据集（NER），得益于（2） 在实体名字上的优化，我们的模型可以轻松的在构建的数据集上表现出极高的性能。
-
-(4) 本项目针对实体识别任务提出并实施了三种数据增强策略：实体替换、实体掩 码和实体拼接， 提升了 RoBERTa 模型的性能。 在测试集上，这些数据增强措施使得 RoBERTa 模型的 F1 分数从原来的 96.77%提升至 97.40%。
-
-(5) 为了避免数据标注所造成的人工成本，本项目直接设计 Prompt，结合上下文学习与思维链技术，采用大语言模型对用户的提问进行意图识别。这种方法在减少人工成本的基础上保证了意图识别过程的准确度。
-
-(6) 本项目使用 Streamlit 框架对上述模型进行部署，实现了高度封装。我们的界面 涵盖了注册与登录、大语言模型的选择、创建多个聊天窗口等多项功能。
-
-## :fire:To do
-
-- [x] 增加界面的功能(2024.5.21)：增加了登陆、注册界面(含用户、管理员2个身份)，大模型选择按钮(可选千问和llama)、多窗口对话功能等。
-- [ ] NL2Cyhper
-- [ ] 更多优化...
-
-## Python环境配置
-
-一个例子:
-
-```
-git clone https://github.com/honeyandme/RAGQnASystem.git
-cd RAGQnASystem
-conda create -n RAGQnASystem python=3.10
-conda activate RAGQnASystem
-pip install -r requirements.txt
+```text
+job_rag_pipeline.py
+job_graph.py
+job_vector.py
 ```
 
-## 构建知识图谱
+### 2. Neo4j
 
-首先需要安装Neo4j，[官方网站](https://neo4j.com/deployment-center/#community)。本项目使用的版本是neo4j-community-5.18.1，需要依赖jdk17。
+Neo4j 是图数据库，适合存储实体和实体之间的关系。
 
-安装并运行Neo4j后，我们需要根据```data/medical_new_2.json```数据集创建一个知识图谱。
+为什么用：
 
-```
-python build_up_graph.py --website YourWebSite --user YourUserName --password YourPassWord --dbname YourDBName
-```
+- 岗位匹配中有大量结构化关系，例如：
 
-其中，```--website```代表你的Neo4j网址，```--user```代表你的数据库用户名，```--password```代表你的数据库密码，```--dbname```代表你的数据库名字。
-
-示例:
-
-```
-python build_up_graph.py --website http://localhost:7474 --user neo4j --password YourPassWord --dbname neo4j
+```text
+RAG实习生 -> 需要技能 -> Python
+RAG实习生 -> 加分技能 -> Milvus
+我 -> 缺失技能 -> LangGraph
+项目 -> 使用技能 -> Neo4j
 ```
 
-运行```build_up_graph.py```后，会自动在```data```文件夹下创建```ent_aug```文件夹和```rel_aug.txt```文件，分别存放所有实体和关系。
+- 这些关系用图数据库表达比普通文本更清楚。
+- 图谱检索适合回答“某岗位需要什么技能”“我缺哪些技能”“某技术的前置知识是什么”等问题。
 
+项目中怎么用：
 
+- `data/job_rag/graph_seed.json` 保存岗位图谱种子数据。
+- `reset_job_graph.py` 会清空 Neo4j 并重新导入岗位图谱。
+- `job_graph.py` 根据识别出的实体和意图查询 Neo4j。
+- 查询结果会作为 `graph` 类型证据进入最终回答。
 
-下表展示了```medical_new_2.json```中的关键信息，更多详细信息请点击[这里](https://github.com/nuolade/disease-kb)查看：
+对应文件：
 
-知识图谱实体类型（8类实体）：
-
-| 实体类型   | 中文含义 | 实体数量 | 举例               |
-| ---------- | -------- | -------- | ------------------ |
-| Disease    | 疾病     | 8808     | 急性肺脓肿         |
-| Drug       | 药品     | 3828     | 布林佐胺滴眼液     |
-| Food       | 食物     | 4870     | 芝麻               |
-| Check      | 检查项目 | 3353     | 胸部CT检查         |
-| Department | 科目     | 54       | 内科               |
-| Producer   | 在售药品 | 17,201   | 青阳醋酸地塞米松片 |
-| Symptom    | 疾病症状 | 5,998    | 乏力               |
-| Cure       | 治疗方法 | 544      | 抗生素药物治疗     |
-| Total      | 总计     | 44,656   | 约4.4万实体量级    |
-
-疾病实体属性类型（7类属性）：
-
-| 属性类型      | 中文含义     | 举例                          |
-| ------------- | ------------ | ----------------------------- |
-| name          | 疾病名称     | 成人呼吸窘迫综合征            |
-| desc          | 疾病简介     | 成人呼吸窘迫综合征简称ARDS... |
-| cause         | 疾病病因     | 化脓性感染可使细菌毒素...     |
-| prevent       | 预防措施     | 对高危的患者应严密观察...     |
-| cure_lasttime | 治疗周期     | 2-4月                         |
-| cured_prob    | 治愈概率     | 85%                           |
-| easy_get      | 疾病易感人群 | 无特定的人群                  |
-
-知识图谱关系类型（11类关系）：
-
-| 实体关系类型   | 中文含义     | 关系数量 | 举例                                     |
-| -------------- | ------------ | -------- | ---------------------------------------- |
-| belongs_to     | 属于         | 8,843    | <内科,属于, 呼吸内科>                    |
-| common_drug    | 疾病常用药品 | 14,647   | <成人呼吸窘迫综合征,常用, 人血白蛋白>    |
-| do_eat         | 疾病宜吃食物 | 22,230   | <成人呼吸窘迫综合征,宜吃,莲子>           |
-| drugs_of       | 药品在售药品 | 17,315   | <人血白蛋白,在售,莱士人蛋白人血白蛋白>   |
-| need_check     | 疾病所需检查 | 39,418   | <单侧肺气肿,所需检查,支气管造影>         |
-| no_eat         | 疾病忌吃食物 | 22,239   | <成人呼吸窘迫综合征,忌吃, 啤酒>          |
-| recommand_drug | 疾病推荐药品 | 59,465   | <混合痔,推荐用药,京万红痔疮膏>           |
-| recommand_eat  | 疾病推荐食谱 | 40,221   | <成人呼吸窘迫综合征,推荐食谱,百合糖粥>   |
-| has_symptom    | 疾病症状     | 54,710   | <成人呼吸窘迫综合征,疾病症状,呼吸困难>   |
-| acompany_with  | 疾病并发疾病 | 12,024   | <成人呼吸窘迫综合征,并发疾病,细菌性肺炎> |
-| cure_way       | 疾病治疗方法 | 21，047  | <急性肺脓肿,治疗方法,抗生素药物治疗>     |
-| Total          | 总计         | 312,159  | 约31万关系量级                           |
-
-创建的知识图谱如下图所示（某一检索结果）：
-
-<img src="img/neo4j.png" style="zoom:100%;" />
-
-## 实体识别(NER)
-
-什么是NER？
-
-<img src="img/shitishibie.png" style="zoom:90%;" />
-
-
-
-
-
-**<u>数据集创建：</u>**
-
-你可以运行```ner_data.py```，这段代码会根据```data/medical_new_2.json```中的文字，结合规则匹配技术，创建一个NER数据集，保存在```data/ner_data_aug.txt```中。
-
-```
-python ner_data.py #可以不运行
+```text
+data/job_rag/graph_seed.json
+job_graph.py
+build_job_graph.py
+reset_job_graph.py
 ```
 
-注1：我们已经上传了```ner_data_aug.txt```文件，您可以选择不运行```ner_data.py```。
+**Neo4j Browser 里的真实知识图谱怎么查看？**
 
-注2：我们采用BIO的策略对数据集进行标注，标注的结果如下图所示：
+启动 Neo4j：
 
-<img src="img/nerdata.png" style="zoom:40%;" />
+  docker start ragqna-neo4j
 
+  然后浏览器打开：
 
+  http://localhost:7474
 
-**<u>模型训练：</u>**
+  登录信息：
 
-```ner_model.py``` 代码定义了NER模型的网络架构和训练方式。若您需要重新训练一个模型，请您在Huggingface上下载一个[chinese-roberta-wwm-ext](https://huggingface.co/hfl/chinese-roberta-wwm-ext)，并保存在```model```文件夹下，然后运行```ner_model.py``` 。
+  用户名：neo4j
+  密码：看 config/job_rag.local.yaml 里的 neo4j.password：wei8kang7.long
 
-```
-python ner_model.py #可以不运行
-```
+  进去后可以执行 Cypher 查询，例如：
 
-注1：若您不想训练，可以[下载](https://pan.baidu.com/s/1kwiNDyNjO2E2uO0oYmK8SA?pwd=08or)我们训练好的模型，并保存在```model```文件夹下，无需运行训练代码。
+  MATCH (n)-[r]->(m)
+  RETURN n, r, m
+  LIMIT 100
 
-注2：我们的NER模型采用了简单的BERT架构。
+  看 RAG实习生 相关子图：
 
-```python
-class Bert_Model(nn.Module):
-    def __init__(self, model_name, hidden_size, tag_num, bi):
-        super().__init__()
-        self.bert = BertModel.from_pretrained(model_name)
-        self.lstm = nn.LSTM(input_size=768, hidden_size=hidden_size, num_layers=2, batch_first=True, bidirectional=bi)
-        if bi:
-            self.classifier = nn.Linear(hidden_size*2, tag_num)
-        else:
-            self.classifier = nn.Linear(hidden_size, tag_num)
-        self.loss_fn = nn.CrossEntropyLoss(ignore_index=0)
+  MATCH p=(:Position {name:"RAG实习生"})-[*1..2]-(x)
+  RETURN p
+  LIMIT 50
 
-    def forward(self, x, label=None):
-        bert_0, _ = self.bert(x, attention_mask=(x > 0), return_dict=False)
-        gru_0, _ = self.lstm(bert_0)
-        pre = self.classifier(gru_0)
-        if label is not None:
-            loss = self.loss_fn(pre.reshape(-1, pre.shape[-1]), label.reshape(-1))
-            return loss
-        else:
-            return torch.argmax(pre, dim=-1).squeeze(0)
-```
+  查看有哪些节点类型：
 
-注3:我们在训练过程运用了实体替换、实体掩码、实体拼接三种数据增强策略，改进了模型的性能。下面是在测试集上的F1 Score：
+  MATCH (n)
+  RETURN labels(n) AS label, count(n) AS count
 
-| 模型名称                | 未数据增强 | 数据增强 |
-| ----------------------- | ---------- | -------- |
-| bert-base-chinese       | 97.13%     | 97.42%   |
-| chinese-roberta-wwm-ext | 96.77%     | 97.40%   |
+  查看有哪些关系类型：
 
-注4：为了使模型的识别结果与知识图谱上的实体名相匹配，我们使用了TF-IDF实体对齐。
+  MATCH ()-[r]->()
+  RETURN type(r) AS relation, count(r) AS count
 
-## 意图识别
+  这个就是你项目里真正的岗位知识图谱，不是模拟图。
 
-什么是意图识别？
+### 3. Milvus
 
-<img src="img/yitushibie.jpg" style="zoom:50%;" />
+Milvus 是向量数据库，用来存储和检索文本向量。
 
+为什么用：
 
+- 图谱适合查结构化关系，但不适合覆盖所有开放问题。
+- 岗位 JD、学习建议、项目描述、评估方法通常是长文本。
+- 向量检索可以根据语义相似度召回相关文档。
+- 用户已经在 Docker 里装好了 Milvus，所以项目直接使用 Milvus，而不是 Chroma。
 
-我们对比了3种意图识别的策略(规则匹配、训练模型、提示工程)：
+项目中怎么用：
 
-| 策略     | 准确性 | 多意图识别 | 人工成本     | 推理速度 | 资源消耗 |
-| -------- | ------ | ---------- | ------------ | -------- | -------- |
-| 规则匹配 | 低     | x          | 低           | 快       | 低       |
-| 训练模型 | 高     | x          | 高(数据标注) | 中等     | 中等     |
-| 提示工程 | 高     | ✓          | 低           | 慢       | 高       |
+- `data/job_rag/vector_docs.jsonl` 保存向量检索源文档。
+- `build_milvus_index.py` 把文档转成向量并写入 Milvus collection。
+- collection 名称是：
 
-综合考虑，我们采用了提示工程的手段：我们将意图分为16种，根据16类意图设计Prompt，让大模型对用户的查询进行意图分析。
-
-注1：我们结合了上下文学习和思维链技术，最终取得了良好的结果。
-
-注2：这部分代码整合到了```webui.py```中，您无需进行任何操作。
-
-## 知识图谱查询
-
-我们为每一个意图，设置了一个查询语句。
-
-<img src="img/yuju.jpg" style="zoom:30%;" />
-
-注：这部分代码整合到了```webui.py```中，您无需进行任何操作。
-
-## 运行界面
-
-
-
-我们将意图识别、知识库查询、对话界面都写在了```webui.py```中。2024.5.21，我们为界面增加了登陆、注册界面，设置了用户和管理员两种身份，您可以使用命令启动：
-
-```
-streamlit run login.py
+```text
+job_rag_docs
 ```
 
-登陆界面如下图所示：
+- `job_vector.py` 根据用户问题向 Milvus 查询 Top K 文档。
+- 查询结果会作为 `vector` 类型证据进入最终回答。
 
-<img src="img/login.png" style="zoom:100%;" />
+对应文件：
 
-注册界面如下图所示：
+```text
+data/job_rag/vector_docs.jsonl
+job_vector.py
+build_milvus_index.py
+```
 
-<img src="img/register.png" style="zoom:100%;" />
+### 4. BGE 中文 Embedding
 
-管理员登陆界面如下图所示：
+Embedding 是把文本转换成向量的过程。
 
-<img src="img/admin.png" style="zoom:70%;" />
+为什么使用 `BAAI/bge-small-zh-v1.5`：
 
-用户登陆界面如下图所示：
+- 这是常用的中文语义向量模型，适合中文岗位 JD、技能描述和学习路径检索。
+- 模型规模相对轻量，可以先用 CPU 跑，不强依赖显卡。
+- 比 Hashing 向量更能表达语义相似度，开放问题的召回更稳定。
 
-<img src="img/user.png" style="zoom:70%;" />
+项目中怎么用：
 
-几个运行例子：
+- `job_vector.py` 里实现了 `SentenceTransformerEmbedder`。
+- 它使用 `sentence-transformers` 加载 `BAAI/bge-small-zh-v1.5`。
+- 它把问题和文档转成固定 512 维向量，并做归一化。
+- Milvus 存储这些向量并执行相似度检索。
 
-<img src="img/e1.png" style="zoom:40%;" />
+当前配置：
 
-<img src="img/e2.png" style="zoom:40%;" />
+```yaml
+embedding:
+  provider: sentence_transformers
+  model: BAAI/bge-small-zh-v1.5
+  device: cpu
+  local_files_only: true
 
-<img src="img/e3.png" style="zoom:40%;" />
+milvus:
+  embedding_dim: 512
+```
 
-<img src="img/e4.png" style="zoom:40%;" />
+### 5. LangGraph
 
-<img src="img/e5.png" style="zoom:40%;" />
+LangGraph 是用状态图组织 LLM 应用流程的框架。
 
-<img src="img/e6.png" style="zoom:40%;" />
+为什么用：
 
-<img src="img/e7.png" style="zoom:40%;" />
+- 原项目是普通 Python 函数串联，流程扩展后会变复杂。
+- 混合 RAG 需要实体识别、意图识别、检索路由、图谱检索、向量检索、证据合并、答案生成等多个节点。
+- LangGraph 能把流程显式表达成状态图，更适合展示工程能力。
 
-## 未来工作
+项目中怎么用：
 
-### NL2Cyhper
+`job_rag_pipeline.py` 中定义了状态图节点：
 
-我们将意图归为16类，已经涵盖了大部分意图，但是无法穷尽所有的意图，无法充分利用知识图谱中的数据。因此，我们尝试进行NL2Cyhper：抛弃实体识别和意图识别两个操作，直接根据用户的问题生成查询语句。
+```text
+START
+  -> extract_entity
+  -> recognize_intent
+  -> route_retrieval
+  -> graph_retrieval
+  -> vector_retrieval
+  -> merge_context
+  -> generate_answer
+  -> END
+```
 
-<img src="img/nl2cyhper.jpg" style="zoom:30%;" />
+如果当前环境没有 LangGraph，代码也保留了顺序执行兜底，避免系统直接不可用。
 
-问题：需要人工进行数据标注。
+对应文件：
 
-## 联系方式
+```text
+job_rag_pipeline.py
+```
 
-如果您的复现遇到了困难，请随时联系！
+### 6. Ollama
 
-邮箱：zeromakers@outlook.com
+Ollama 用来在本地运行大语言模型。
 
+为什么用：
+
+- 本地部署，不依赖外部 API。
+- 适合课程项目、毕业设计、个人求职项目展示。
+- 用户已经有 Ollama 和 `deepseek-r1:7b` 模型。
+
+项目中怎么用：
+
+- 检索证据合并后，系统把问题、意图、实体、证据拼成 Prompt。
+- 调用 Ollama 生成最终回答。
+- 如果 Ollama 不可用，系统会回退为基于证据的模板回答，避免页面崩溃。
+
+对应配置：
+
+```yaml
+ollama:
+  model: deepseek-r1:7b
+```
+
+对应文件：
+
+```text
+job_rag_pipeline.py
+config/job_rag.yaml
+```
+
+### 7. Streamlit
+
+Streamlit 是 Python 快速 Web 应用框架。
+
+为什么用：
+
+- 开发成本低，适合快速做可交互 Demo。
+- 对 RAG 项目来说，能快速展示输入问题、回答、证据、告警和评估结果。
+- 原项目本身也使用 Streamlit，继续使用可以减少迁移成本。
+
+项目中怎么用：
+
+- `login.py` 负责登录和注册。
+- `job_webui.py` 负责岗位 RAG 问答页面。
+- 页面侧边栏可以切换检索开关、Top K、Ollama 模型。
+- 回答区域展示答案、意图、证据数、延迟和证据引用。
+
+对应文件：
+
+```text
+login.py
+job_webui.py
+user_data_storage.py
+```
+
+### 8. Docker
+
+Docker 用来运行 Neo4j 和 Milvus 等基础服务。
+
+为什么用：
+
+- Neo4j、Milvus、MinIO、etcd 这类服务手动安装较麻烦。
+- Docker 启动和关闭更方便。
+- 环境更容易复现。
+
+项目中怎么用：
+
+- Neo4j 容器名：
+
+```text
+ragqna-neo4j
+```
+
+- Milvus 相关容器：
+
+```text
+milvus-etcd
+milvus-minio
+milvus-standalone
+```
+
+- `启动系统.bat` 会启动这些容器。
+- `关闭系统.bat` 会关闭这些容器。
+
+### 9. PyYAML 配置文件
+
+PyYAML 用来读取 YAML 配置。
+
+为什么用：
+
+- 不把数据库地址、密码、模型名、Top K 写死在代码里。
+- 方便本地调试和 GitHub 提交分离。
+- 方便后续切换模型、数据库地址和检索参数。
+
+项目中怎么用：
+
+- 默认配置：
+
+```text
+config/job_rag.yaml
+```
+
+- 本机私有配置：
+
+```text
+config/job_rag.local.yaml
+```
+
+`job_rag.local.yaml` 已加入 `.gitignore`，用于保存真实 Neo4j 密码。
+
+对应文件：
+
+```text
+job_config.py
+config/job_rag.yaml
+config/job_rag.local.yaml
+```
+
+### 10. 评估模块
+
+评估模块用于量化项目效果。
+
+为什么用：
+
+- 很多 RAG 项目只展示 Demo，没有评估。
+- 加入评估可以体现工程完整性。
+- 方便后续对比不同 embedding、不同 Top K、不同提示词的效果。
+
+项目中怎么用：
+
+- 测试集在：
+
+```text
+evals/job_eval_cases.csv
+```
+
+- 评估脚本：
+
+```text
+evals/run_job_evals.py
+```
+
+- 当前指标：
+
+```text
+Entity Accuracy
+Intent Accuracy
+Graph Recall@K
+Vector Recall@K
+Answer Keyword Hit Rate
+Average Latency
+```
+
+运行命令：
+
+```powershell
+D:\anaconda3\envs\RAGQnASystem\python.exe evals\run_job_evals.py --no-llm
+```
+
+## 目录说明
+
+```text
+config/job_rag.yaml          项目默认配置
+config/job_rag.local.yaml    本机私有配置，已加入 .gitignore
+data/job_rag/graph_seed.json 岗位知识图谱种子数据
+data/job_rag/vector_docs.jsonl Milvus 向量文档数据
+job_rag_pipeline.py          LangGraph 混合 RAG 主流程
+job_graph.py                 Neo4j 图谱构建和检索
+job_vector.py                Milvus 向量索引构建和检索
+job_webui.py                 Streamlit 页面
+evals/run_job_evals.py       评估脚本
+```
+
+## 1. 进入项目目录
+
+```powershell
+cd /d D:\yanjiusheng\LLM\RAGQnASystem\RAGQnASystem-main
+```
+
+## 2. 安装依赖
+
+使用已经创建好的 Conda 环境 `RAGQnASystem`：
+
+```powershell
+D:\anaconda3\envs\RAGQnASystem\python.exe -m pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+```
+
+当前核心依赖包括：
+
+```text
+streamlit
+ollama
+py2neo
+pymilvus
+PyYAML
+langgraph
+sentence-transformers
+```
+
+当前项目已经把 `BAAI/bge-small-zh-v1.5` 下载到本机 HuggingFace 缓存，并在 `config/job_rag.yaml` 里设置了 `local_files_only: true`，后续启动时会优先使用本地模型文件，避免反复联网检查。
+
+## 3. 检查配置
+
+默认配置文件：
+
+```text
+config/job_rag.yaml
+```
+
+本机私有配置文件：
+
+```text
+config/job_rag.local.yaml
+```
+
+`job_rag.local.yaml` 用来保存本机 Neo4j 密码等不适合提交到 GitHub 的配置。示例：
+
+```yaml
+neo4j:
+  password: your_neo4j_password
+```
+
+如果你的 Neo4j 密码不是当前本机配置里的值，需要修改 `config/job_rag.local.yaml`。
+
+## 4. 启动基础服务
+
+项目需要 Neo4j、Milvus 和 Ollama。
+
+启动 Neo4j：
+
+```powershell
+docker start ragqna-neo4j
+```
+
+启动 Milvus：
+
+```powershell
+docker start milvus-etcd milvus-minio milvus-standalone
+```
+
+启动 Ollama：
+
+```powershell
+E:\ollama\ollama.exe serve
+```
+
+如果你已经打开 Ollama 桌面软件，一般也可以，不一定必须手动执行 `serve`。
+
+## 5. 第一次初始化数据
+
+第一次运行，或者你修改了 `data/job_rag` 里的数据后，需要重建 Neo4j 图谱和 Milvus 索引。
+
+清空 Neo4j 并只重建岗位图谱：
+
+```powershell
+D:\anaconda3\envs\RAGQnASystem\python.exe reset_job_graph.py
+```
+
+构建 Milvus 向量索引：
+
+```powershell
+D:\anaconda3\envs\RAGQnASystem\python.exe build_milvus_index.py
+```
+
+成功时会看到类似结果：
+
+```json
+{
+  "collection": "job_rag_docs",
+  "documents": 8,
+  "embedding_provider": "sentence_transformers",
+  "embedding_model": "BAAI/bge-small-zh-v1.5",
+  "embedding_dim": 512
+}
+```
+
+也可以直接双击：
+
+```text
+初始化岗位RAG数据.bat
+```
+
+## 6. 启动系统
+
+推荐直接双击：
+
+```text
+启动系统.bat
+```
+
+它会依次启动：
+
+```text
+Neo4j
+Milvus
+Ollama
+Streamlit 页面
+```
+
+启动后浏览器访问：
+
+```text
+http://127.0.0.1:8501
+```
+
+默认登录账号：
+
+```text
+用户名：admin
+密码：admin123
+```
+
+也可以手动启动页面：
+
+```powershell
+D:\anaconda3\envs\RAGQnASystem\Scripts\streamlit.exe run login.py
+```
+
+## 7. 测试问题
+
+页面里可以直接问：
+
+```text
+RAG实习生需要哪些技能
+学LangGraph前要先学什么
+我缺哪些技能
+这个项目怎么体现混合RAG
+RAG项目应该怎么评估
+```
+
+回答页面会展示：
+
+```text
+意图
+证据数
+响应延迟
+证据引用
+运行告警
+```
+
+如果 Milvus 没有启动或 `pymilvus` 没安装，系统会临时使用本地 JSON 向量回退，但正式展示建议使用 Milvus。
+
+## 8. 关闭系统
+
+推荐直接双击：
+
+```text
+关闭系统.bat
+```
+
+它会关闭：
+
+```text
+Streamlit
+Ollama
+Neo4j
+Milvus
+```
+
+## 9. 再次启动
+
+如果没有修改 `data/job_rag/graph_seed.json` 或 `data/job_rag/vector_docs.jsonl`，再次启动只需要：
+
+```text
+启动系统.bat
+```
+
+不需要重复初始化数据。
+
+如果修改了岗位图谱或向量文档，再执行：
+
+```text
+初始化岗位RAG数据.bat
+```
+
+## 10. 评估
+
+评估测试集：
+
+```text
+evals/job_eval_cases.csv
+```
+
+不调用 Ollama，只评估识别和检索：
+
+```powershell
+D:\anaconda3\envs\RAGQnASystem\python.exe evals\run_job_evals.py --no-llm
+```
+
+调用 Ollama 生成最终答案：
+
+```powershell
+D:\anaconda3\envs\RAGQnASystem\python.exe evals\run_job_evals.py
+```
+
+评估报告输出到：
+
+```text
+evals/job_eval_report.json
+```
+
+当前评估指标：
+
+```text
+Entity Accuracy
+Intent Accuracy
+Graph Recall@K
+Vector Recall@K
+Answer Keyword Hit Rate
+Average Latency
+```
+
+## 11. 后续完善方向
+
+当前项目已经完成了岗位知识图谱、Milvus 向量检索、LangGraph 流程、证据引用和基础评估。后续如果继续完善，建议按下面优先级推进。
+
+### 1. 补充真实岗位和个人数据
+
+当前 `data/job_rag/graph_seed.json` 和 `data/job_rag/vector_docs.jsonl` 还是小型种子数据，适合演示，但数据量不够真实。
+
+可以补充：
+
+- RAG / Agent / LLM 应用实习岗位 JD
+- 你的简历项目经历
+- RAG、LangGraph、Milvus、Agent 学习笔记
+- 面试题和参考答案
+- 公司岗位要求和技能关键词
+
+提升效果：
+
+- 回答更贴近真实求职场景。
+- 技能差距分析更准确。
+- 项目从 Demo 更接近真实应用。
+
+### 2. 扩展或对比 Embedding 模型
+
+当前项目已经使用 `BAAI/bge-small-zh-v1.5`，比原来的 Hashing 向量更适合中文语义检索。
+
+后续可以继续对比：
+
+```text
+bge-m3
+m3e-base
+text2vec-base-chinese
+```
+
+提升效果：
+
+- 形成不同 embedding 模型的实验对比。
+- 判断是否需要更强的多语言或长文本 embedding。
+- 让项目评估更完整。
+
+### 3. 强化知识图谱结构
+
+当前图谱已经包含岗位、技能、项目、候选人，但还可以继续细化。
+
+可以扩展关系：
+
+```text
+岗位 -> 要求技能
+岗位 -> 加分技能
+岗位 -> 常见任务
+岗位 -> 面试重点
+技能 -> 前置技能
+技能 -> 推荐学习资料
+技能 -> 推荐项目
+项目 -> 使用技术
+项目 -> 证明能力
+我 -> 已掌握技能
+我 -> 缺失技能
+我 -> 目标岗位
+```
+
+可以支持的问题：
+
+```text
+我离 RAG 实习生还差什么？
+我这个项目能证明哪些能力？
+学 LangGraph 前要先补什么？
+哪个项目最适合写进简历？
+```
+
+提升效果：
+
+- 图谱检索能力更强。
+- 岗位匹配和技能差距分析更具体。
+- 项目结构更有知识图谱特色。
+
+### 4. 丰富 LangGraph 工作流
+
+当前已经使用 LangGraph 编排基础混合 RAG 流程，后续可以增加更多节点。
+
+可以新增：
+
+```text
+query_rewrite        问题改写
+retrieve_graph       图谱检索
+retrieve_vector      向量检索
+rerank_evidence      证据重排
+verify_evidence      证据校验
+generate_answer      生成回答
+self_check           答案自检
+```
+
+提升效果：
+
+- 流程更可控。
+- 能展示更强的 Agent / RAG 工程能力。
+- 后续方便做节点级评估和调试。
+
+### 5. 增加岗位 JD 与简历匹配页面
+
+这是最贴合求职场景的增强方向。
+
+可以新增一个页面：
+
+```text
+输入岗位 JD
+输入我的简历 / 项目经历
+系统输出：
+1. 匹配度
+2. 已满足技能
+3. 缺失技能
+4. 推荐补充项目
+5. 简历修改建议
+6. 面试准备重点
+```
+
+提升效果：
+
+- 项目从问答系统升级为岗位匹配助手。
+- 更适合写进简历和面试展示。
+- 可以复用图谱检索、向量检索和证据引用能力。
+
+### 6. 扩大评估模块
+
+当前评估集较小，后续可以扩展到 20 到 50 条问题。
+
+可以新增指标：
+
+- 证据引用准确率
+- 答案人工评分
+- 不同 embedding 模型对比
+- 不同 Top K 对比
+- Ollama 不同模型对比
+- 平均响应时间和 P95 延迟
+
+可以形成对比表：
+
+```text
+配置              Entity Acc  Intent Acc  Graph Recall  Vector Recall  Avg Latency
+Hashing+Milvus    1.00        1.00        0.65          0.95           800ms
+BGE+Milvus        1.00        1.00        0.65          1.00           4553ms
+```
+
+提升效果：
+
+- 项目不只是展示效果，而是有可量化评估。
+- 更像完整工程项目。
+- 方便后续优化时对比效果。
+
+### 7. 优化 Streamlit 页面
+
+当前页面已经能问答，后续可以拆成多个功能 Tab。
+
+可以设计为：
+
+```text
+问答助手
+岗位 JD 分析
+简历匹配
+技能差距分析
+项目优化建议
+评估面板
+系统配置
+```
+
+提升效果：
+
+- 使用体验更完整。
+- 展示时更直观。
+- 方便把不同功能模块分开展示。
+
+### 8. 工程化部署与项目展示
+
+后续可以补充：
+
+- `docker-compose.yml`
+- `.env.example`
+- 单元测试
+- 日志文件
+- 更清晰的异常处理
+- GitHub README 截图
+- 系统架构图
+- Demo 示例问题
+- 简历项目描述模板
+
+提升效果：
+
+- 项目更容易复现。
+- GitHub 展示更完整。
+- 面试时更容易讲清楚项目架构和工程细节。
+
+### 推荐优先级
+
+建议下一步按这个顺序做：
+
+```text
+1. 补真实岗位 JD 和个人简历数据
+2. 做“岗位 JD + 简历匹配”页面
+3. 扩大评估集
+4. 加证据重排和答案自检节点
+5. 对比 bge-m3、m3e-base 等 embedding
+6. 优化页面和 README 展示
+```
+
+这些改进最贴合 RAG / Agent 实习求职目标，也最容易体现项目价值。
+
+## 12. 常见问题
+
+### Neo4j 连接失败
+
+先检查容器是否启动：
+
+```powershell
+docker ps --filter "name=ragqna-neo4j"
+```
+
+如果没启动：
+
+```powershell
+docker start ragqna-neo4j
+```
+
+再确认 `config/job_rag.local.yaml` 里的密码是否正确。
+
+### Milvus 检索不可用
+
+先检查 Milvus 容器：
+
+```powershell
+docker ps --filter "name=milvus"
+```
+
+如果没启动：
+
+```powershell
+docker start milvus-etcd milvus-minio milvus-standalone
+```
+
+然后重建向量索引：
+
+```powershell
+D:\anaconda3\envs\RAGQnASystem\python.exe build_milvus_index.py
+```
+
+### Ollama 生成失败
+
+先确认 Ollama 服务已启动，并且本机有对应模型：
+
+```powershell
+E:\ollama\ollama.exe list
+```
+
+如果模型名不同，修改：
+
+```text
+config/job_rag.yaml
+```
+
+或在页面侧边栏里修改 Ollama 模型名。
